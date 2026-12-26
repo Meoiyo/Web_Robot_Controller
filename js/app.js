@@ -45,6 +45,7 @@ function log(message, kind = "info") {
   line.className = `log-line log-${kind}`;
   line.textContent = `[${time}] ${message}`;
   el.logBox.appendChild(line);
+  document.getElementById("hudLog").textContent = line.textContent;
   while (el.logBox.childElementCount > 200) el.logBox.firstChild.remove();
   el.logBox.scrollTop = el.logBox.scrollHeight;
 }
@@ -295,6 +296,12 @@ function currentSpeed() {
 }
 
 function showReadout(dir, speed = 0) {
+  stopBoot(); // data asli selalu menang atas animasi
+  document.getElementById("hudSpeed").textContent = speed;
+  document.getElementById("hudDir").textContent = DIR_LABEL[dir] ?? "Berhenti";
+  document.getElementById("hud").style.setProperty("--v", speed / 255);
+  const gas = dir && dir !== "S" && (dir === "F" || [...held.values()].some((b) => b.dataset.race === "F"));
+  engineSound(gas ? speed / 255 : 0);
   // cahaya tepi layar mengikuti PWM
   document.body.style.setProperty("--power", speed / 255);
   document.getElementById("readout").textContent =
@@ -787,7 +794,7 @@ setupChoice("data-theme-set", "mf-theme", "liquid", (theme) => {
 // Pengaturan, password, demo, peringatan, tutorial
 // ---------------------------------------------------------------------
 
-["smooth", "vibrate", "calm"].forEach((id) => {
+["smooth", "vibrate", "calm", "sound"].forEach((id) => {
   const box = $(id);
   const saved = store.get("mf-" + id);
   if (saved !== null) box.checked = saved === "1";
@@ -974,3 +981,118 @@ new MutationObserver(() => {
   if (on && !wasOn && document.body.dataset.tab === "connectionPanel") showTab("controlPanel");
   wasOn = on;
 }).observe(el.connBadge, { attributes: true });
+
+// ---------------------------------------------------------------------
+// HUD layar penuh dan pilihan efek kaca
+// ---------------------------------------------------------------------
+function updateHud() {
+  const has = (node, name) => node.classList.contains(name);
+  let link = "red", text = "Terputus";
+  if (demo) [link, text] = ["yellow", "Mode demo"];
+  else if (has(el.connBadge, "badge-connecting")) [link, text] = ["yellow", "Menghubungkan"];
+  else if (has(el.connBadge, "badge-on")) {
+    if (has(el.deviceBadge, "badge-on")) [link, text] = ["green", "Terhubung"];
+    else if (has(el.deviceBadge, "badge-off")) [link, text] = ["red", "Robot offline"];
+    else [link, text] = ["yellow", "Menunggu robot"];
+  }
+  document.getElementById("hud").dataset.link = link;
+  document.getElementById("hudStatus").textContent = text;
+}
+[el.connBadge, el.deviceBadge].forEach((n) =>
+  new MutationObserver(updateHud).observe(n, { attributes: true, childList: true })
+);
+updateHud();
+
+function updateHudGear() {
+  const i = ["100", "175", "255"].indexOf(el.speedRange.value);
+  document.getElementById("hudGear").textContent = i < 0 ? "M" : i + 1;
+  document.getElementById("hud").dataset.gear = i < 0 ? "M" : i + 1;
+}
+el.speedRange.addEventListener("input", updateHudGear);
+updateHudGear();
+
+setupChoice("data-fx", "mf-fx", "liquid", (fx) => (document.body.dataset.fx = fx));
+
+fullBtn.addEventListener("click", () => {
+  if (!document.body.classList.contains("full")) return engineSound(0);
+  engineSound(1, 1.3); // "brooom" saat boot
+});
+
+// ---------------------------------------------------------------------
+// Suara mesin sintetis (Web Audio), tanpa file audio
+// ---------------------------------------------------------------------
+var engine = null; // var: dipakai sebelum baris ini saat halaman dimuat
+function engineSound(power, seconds) {
+  const on = document.getElementById("sound").checked;
+  if (!engine) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!on || !power || !Ctx) return;
+    const ac = new Ctx();
+    const gain = ac.createGain();
+    const filter = ac.createBiquadFilter();
+    gain.gain.value = 0;
+    filter.type = "lowpass";
+    filter.connect(gain).connect(ac.destination);
+    const oscs = [["sawtooth", 1], ["square", 0.5]].map(([type, ratio]) => {
+      const o = ac.createOscillator();
+      o.type = type;
+      o.frequency.value = 45 * ratio;
+      o.connect(filter);
+      o.start();
+      return [o, ratio];
+    });
+    engine = { ac, gain, filter, oscs };
+  }
+  const { ac, gain, filter, oscs } = engine;
+  if (ac.state !== "running") ac.resume();
+  const t = ac.currentTime;
+  const level = on && power ? 0.14 : 0;
+  gain.gain.cancelScheduledValues(t);
+  gain.gain.setTargetAtTime(level, t, level ? 0.05 : 0.12);
+  oscs.forEach(([o, ratio]) => {
+    o.frequency.cancelScheduledValues(t);
+    o.frequency.setTargetAtTime((45 + power * 95) * ratio, t, 0.25);
+  });
+  filter.frequency.setTargetAtTime(250 + power * 900, t, 0.2);
+  if (seconds) {
+    // bunyi sekali: naik, lalu turun dan diam
+    gain.gain.setTargetAtTime(0, t + seconds, 0.15);
+    oscs.forEach(([o, ratio]) => o.frequency.setTargetAtTime(45 * ratio, t + seconds * 0.6, 0.25));
+  }
+}
+
+// ---------------------------------------------------------------------
+// Animasi boot HUD: 0 -> 255 -> 0 (hanya tampilan, tidak mengirim perintah)
+// ---------------------------------------------------------------------
+var bootFrame = 0; // var: stopBoot sudah dipanggil sebelum baris ini
+
+function drawBoot(v) {
+  document.getElementById("hud").style.setProperty("--v", v);
+  document.getElementById("hudSpeed").textContent = Math.round(v * 255);
+}
+function stopBoot() {
+  if (!bootFrame) return;
+  cancelAnimationFrame(bootFrame);
+  bootFrame = 0;
+  drawBoot(0);
+}
+function bootHud() {
+  stopBoot();
+  if (calmMotion || activeDir || !document.body.classList.contains("full") || !matchMedia("(orientation: landscape)").matches) return;
+  let start;
+  const step = (now) => {
+    start ??= now;
+    const t = Math.min(1, (now - start) / 1600);
+    drawBoot(Math.sin(Math.PI * t) ** 2);
+    bootFrame = t < 1 ? requestAnimationFrame(step) : 0;
+  };
+  bootFrame = requestAnimationFrame(step);
+}
+// jeda sebentar agar rotasi layar selesai dulu
+let bootDelay;
+const queueBoot = () => {
+  clearTimeout(bootDelay);
+  bootDelay = setTimeout(bootHud, 400);
+};
+fullBtn.addEventListener("click", queueBoot);
+matchMedia("(orientation: landscape)").addEventListener("change", queueBoot);
