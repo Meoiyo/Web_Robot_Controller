@@ -23,6 +23,7 @@ const el = {
   username: document.getElementById("mqttUsername"),
   password: document.getElementById("mqttPassword"),
   remember: document.getElementById("rememberMe"),
+  savePassword: document.getElementById("savePassword"),
   connectBtn: document.getElementById("connectBtn"),
   disconnectBtn: document.getElementById("disconnectBtn"),
   connBadge: document.getElementById("connBadge"),
@@ -55,6 +56,8 @@ el.clearLogBtn.addEventListener("click", () => {
 let demo = false;
 let analogSpeed = null; // diisi selagi joystick dipakai
 let holdStart = 0;
+let rampPwm = null; // PWM saat ini selama akselerasi
+let rampTime = 0;
 const DIR_LABEL = { F: "Maju", B: "Mundur", L: "Kiri", R: "Kanan" };
 
 const buzz = () => document.getElementById("vibrate").checked && navigator.vibrate?.(15); // tidak didukung iPhone

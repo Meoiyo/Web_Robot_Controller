@@ -101,17 +101,27 @@ new MutationObserver(() => {
 // Tab (HP) dan tuas gigi manual (layar penuh)
 // ---------------------------------------------------------------------
 
-const tabs = document.querySelectorAll(".dock a");
+const tabs = document.querySelectorAll(".dock [data-panel]");
 function showTab(id) {
   releaseAll();
   document.body.dataset.tab = id;
-  tabs.forEach((t) => t.setAttribute("aria-current", t.hash === "#" + id));
+  tabs.forEach((t) => t.setAttribute("aria-pressed", t.dataset.panel === id));
   window.scrollTo(0, 0);
 }
-tabs.forEach((t) =>
-  t.addEventListener("click", (e) => {
-    e.preventDefault();
-    showTab(t.hash.slice(1));
+tabs.forEach((t) => t.addEventListener("click", () => showTab(t.dataset.panel)));
+
+// riak air di tempat lensa mendarat (hanya transform dan opacity, ringan)
+document.querySelectorAll(".seg").forEach((seg) =>
+  seg.addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b || calmMotion) return;
+    const ripple = document.createElement("i");
+    ripple.className = "ripple";
+    ripple.style.left = b.offsetLeft + b.offsetWidth / 2 + "px";
+    ripple.style.top = b.offsetTop + b.offsetHeight / 2 + "px";
+    seg.append(ripple);
+    ripple.animate([{ scale: 0.3, opacity: 0.9 }, { scale: 2.6, opacity: 0 }], { duration: 500, easing: "ease-out" })
+      .finished.then(() => ripple.remove());
   })
 );
 showTab("connectionPanel");

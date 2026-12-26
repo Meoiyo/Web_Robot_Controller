@@ -1,12 +1,18 @@
 // D-pad, keyboard, joystick, tombol Stop
 
+// PWM mengejar target sedikit demi sedikit: naik 200/detik, turun 350/detik
 function currentSpeed() {
   if (analogSpeed !== null) return analogSpeed;
-  const max = Number(el.speedRange.value);
-  if (!document.getElementById("smooth").checked) return max;
-  // naik dari 40% ke 100% dalam 0,6 detik
-  const t = Math.min(1, (Date.now() - holdStart) / 600);
-  return Math.round(max * (0.4 + 0.6 * t));
+  const target = Number(el.speedRange.value);
+  if (!document.getElementById("smooth").checked) return target;
+  const now = Date.now();
+  if (rampPwm === null) rampPwm = target * 0.4;
+  else {
+    const dt = Math.min(0.2, (now - rampTime) / 1000);
+    rampPwm = rampPwm < target ? Math.min(target, rampPwm + 200 * dt) : Math.max(target, rampPwm - 350 * dt);
+  }
+  rampTime = now;
+  return Math.round(rampPwm);
 }
 
 function showReadout(dir) {
@@ -45,6 +51,7 @@ function stopHold() {
     sendMove("S");
   }
   activeDir = null;
+  rampPwm = null;
   showReadout(null);
   document.querySelectorAll(".dpad-btn.pressed").forEach((b) => b.classList.remove("pressed"));
 }
@@ -92,7 +99,7 @@ window.addEventListener("keydown", (e) => {
     return;
   }
   const dir = KEY_TO_DIR[e.key];
-  if (!dir) return;
+  if (!dir || document.body.dataset.tab !== "controlPanel") return;
   e.preventDefault();
   activeKey = e.key;
   const selector = { F: ".dpad-up", B: ".dpad-down", L: ".dpad-left", R: ".dpad-right" }[dir];
