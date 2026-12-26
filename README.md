@@ -72,3 +72,11 @@ dari domain Vercel.
 - Tetap gunakan port TLS (`wss://`), bukan koneksi polos — broker MQTT cloud
   modern (termasuk EMQX Cloud) umumnya tidak mengizinkan koneksi tanpa
   enkripsi maupun tanpa kredensial.
+
+## Fitur tampilan (frontend)
+
+- Mode kendali D-pad, Analog, dan Balap (layar penuh, tuas gigi, opsi kidal).
+- Lima tema kaca, mode tenang, dan getaran (Android).
+- Mode demo tanpa broker, peringatan saat koneksi atau robot offline.
+- Protokol MQTT tidak berubah.
+-
