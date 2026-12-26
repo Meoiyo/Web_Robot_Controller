@@ -6,16 +6,13 @@
   <title>Controller Mobile Robot — Praktikum MQTT</title>
   <meta name="description" content="Halaman controller mobile robot via MQTT broker, bahan praktikum deploy web + IoT." />
   <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Roboto+Mono:wght@400;500&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
 </head>
 <body data-theme="liquid" data-tab="connectionPanel">
   <div id="splash" aria-hidden="true"><b>Controller Mobile Robot</b></div>
   <div id="glow" aria-hidden="true"></div>
-  <svg width="0" height="0" aria-hidden="true" style="position:absolute">
-    <filter id="liquid">
-      <feTurbulence type="fractalNoise" baseFrequency="0.012 0.03" numOctaves="1" result="n" />
-      <feDisplacementMap in="SourceGraphic" in2="n" scale="18" xChannelSelector="R" yChannelSelector="G" />
-    </filter>
-  </svg>
   <header class="topbar glass">
     <h1>Controller Mobile Robot</h1>
     <div class="status-row">
@@ -24,11 +21,11 @@
       </div>
   </header>
 
-  <nav class="dock glass" aria-label="Lompat ke panel">
-    <a href="#connectionPanel" aria-label="Koneksi" title="Koneksi"><svg viewBox="0 0 24 24"><path d="M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1"/></svg></a>
-    <a href="#controlPanel" aria-label="Kendali" title="Kendali"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="5"/><path d="M8 10v5M5.500 12.500h5M16 11h.01M18 14h.01"/></svg></a>
-    <a href="#viewPanel" aria-label="Pengaturan" title="Pengaturan"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M12 8l6 0M12 12h8M12 16h6"/></svg></a>
-    <a href="#logPanel" aria-label="Log" title="Log"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg></a>
+  <nav class="dock seg glass" aria-label="Pilih bagian">
+    <button type="button" data-panel="connectionPanel"><svg viewBox="0 0 24 24"><path d="M5 12a10 10 0 0 1 14 0M8.5 15.5a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1"/></svg><span>Koneksi</span></button>
+    <button type="button" data-panel="controlPanel"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="11" rx="5"/><path d="M8 10v5M5.500 12.500h5M16 11h.01M18 14h.01"/></svg><span>Kendali</span></button>
+    <button type="button" data-panel="viewPanel"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M12 8l6 0M12 12h8M12 16h6"/></svg><span>Pengaturan</span></button>
+    <button type="button" data-panel="logPanel"><svg viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/></svg><span>Log</span></button>
   </nav>
 
   <button type="button" id="panicBtn" hidden>Stop</button>
@@ -93,9 +90,9 @@
           <svg viewBox="0 0 24 24"><path d="M5 5v14M12 5v14M19 5v7H5"/></svg><span id="shiftLabel">Manual</span>
         </button>
         <div id="shiftPop" class="glass" hidden>
-          <button type="button" data-shift="100">1</button>
-          <button type="button" data-shift="255">3</button>
-          <button type="button" data-shift="175">2</button>
+          <svg viewBox="0 0 150 150" aria-hidden="true"><path d="M35 35V115M35 75H115M115 75V35"/>
+            <text x="35" y="14">1</text><text x="35" y="145">2</text><text x="115" y="14">3</text></svg>
+          <div id="shiftKnob" aria-label="Tuas gigi"></div>
         </div>
       </div>
     </section>
@@ -138,8 +135,12 @@
           </div>
           <div class="field">
             <label for="mqttPassword">Password</label>
-            <input type="password" id="mqttPassword" placeholder="password broker" required />
-            <button type="button" id="peekBtn" aria-pressed="false">Lihat password</button>
+            <div class="pw">
+              <input type="password" id="mqttPassword" placeholder="password broker" required />
+              <button type="button" id="peekBtn" aria-pressed="false" aria-label="Lihat password">
+                <svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M4 4l16 16"/></svg>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -147,6 +148,7 @@
           <input type="checkbox" id="rememberMe" />
           Ingat data ini di browser ini (localStorage) — jangan dicentang di komputer bersama/lab umum.
         </label>
+        <label class="checkbox-row"><input type="checkbox" id="savePassword" /> Simpan password juga (hanya di perangkat pribadi)</label>
 
         <div class="button-row">
           <button type="submit" id="connectBtn" class="primary">Hubungkan</button>
@@ -154,6 +156,7 @@
         </div>
       </form>
       <button type="button" id="demoBtn">Coba mode demo (tanpa robot)</button>
+      <button type="button" id="forgetBtn">Hapus konfigurasi</button>
     </section>
 
     <section class="panel glass" id="viewPanel">
@@ -186,7 +189,7 @@
 
   <footer class="footer">Praktikum Pengantar Robotika. Topic <code>mf/&lt;deviceId&gt;/cmd</code> dan <code>mf/&lt;deviceId&gt;/status</code></footer>
 
-  <script src="https://unpkg.com/mqtt@5/dist/mqtt.min.js"></script>
+  <script src="https://unpkg.com/mqtt@5.16.1/dist/mqtt.min.js"></script>
   <script src="js/app.js"></script>
   <script src="js/mqtt.js"></script>
   <script src="js/controller.js"></script>
