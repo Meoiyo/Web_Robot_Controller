@@ -54,6 +54,8 @@ const markGear = () =>
   gears.forEach((g) => g.setAttribute("aria-pressed", g.dataset.gear === el.speedRange.value));
 gears.forEach((g) => {
   const shift = () => {
+    // naik gigi saat jalan: PWM turun sebentar lalu naik lagi
+    if (rampPwm !== null && Number(g.dataset.gear) > Number(el.speedRange.value)) rampPwm *= 0.6;
     el.speedRange.value = g.dataset.gear;
     el.speedRange.dispatchEvent(new Event("input"));
   };
@@ -93,46 +95,102 @@ const shiftBtn = document.getElementById("shiftBtn");
 const shiftPop = document.getElementById("shiftPop");
 let shiftTimer;
 
+// jalur H: 1 kiri atas, 2 kiri bawah, 3 kanan atas, netral di tengah
+const shiftKnob = document.getElementById("shiftKnob");
+const SLOT = { 100: [35, 35], 175: [35, 115], 255: [115, 35] };
+const MID = 75;
+let knobPos = [35, MID];
+let drag = null;
+
+function moveKnob(x, y) {
+  knobPos = [x, y];
+  shiftKnob.style.translate = `${x}px ${y}px`;
+}
+// posisi istirahat: di gigi aktif, atau netral kalau PWM diatur lewat slider
+const restKnob = () => moveKnob(...(SLOT[el.speedRange.value] ?? [MID, MID]));
+
 function openShift(on) {
   clearTimeout(shiftTimer);
   shiftPop.hidden = !on;
   shiftBtn.setAttribute("aria-expanded", on);
-  if (on) shiftTimer = setTimeout(() => openShift(false), 4000);
+  if (on) {
+    restKnob();
+    shiftTimer = setTimeout(() => openShift(false), 3000);
+  } else drag = null;
 }
-function pickGear(value) {
-  document.querySelector(`[data-gear="${value}"]`).click();
-  buzz();
-  openShift(false);
+
+function startDrag(e) {
+  clearTimeout(shiftTimer);
+  e.target.setPointerCapture(e.pointerId);
+  shiftKnob.classList.add("grab");
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, from: knobPos, moved: false };
 }
-const gearAt = (e) => document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-shift]");
+
+// knob mengikuti jari, tetapi hanya di sepanjang jalur
+function dragKnob(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dx = e.clientX - drag.x;
+  const dy = e.clientY - drag.y;
+  if (Math.hypot(dx, dy) > 6) drag.moved = true;
+  let x = drag.from[0] + dx;
+  let y = drag.from[1] + dy;
+  const column = x < MID ? 35 : 115;
+  const inSlot = Math.abs(knobPos[1] - MID) > 10;
+  if (inSlot && Math.abs(y - MID) > 10 && Math.sign(y - MID) === Math.sign(knobPos[1] - MID)) {
+    x = knobPos[0]; // di dalam slot: hanya naik turun
+  } else if (Math.abs(x - column) < 24 && Math.abs(y - MID) > 10) {
+    x = column; // masuk slot
+  } else {
+    y = MID; // jalur netral
+    x = Math.max(35, Math.min(115, x));
+  }
+  y = Math.max(35, Math.min(x === 115 ? MID : 115, y));
+  moveKnob(x, y);
+}
+
+function endDrag(e) {
+  if (!drag || e.pointerId !== drag.id) return;
+  const { moved } = drag;
+  drag = null;
+  shiftKnob.classList.remove("grab");
+  // tap saja: biarkan panel terbuka
+  if (!moved) {
+    shiftTimer = setTimeout(() => openShift(false), 3000);
+    return;
+  }
+  const near = Object.entries(SLOT).find(
+    ([, [x, y]]) => Math.hypot(x - knobPos[0], y - knobPos[1]) < 24
+  );
+  if (near && e.type === "pointerup") {
+    document.querySelector(`[data-gear="${near[0]}"]`).click();
+    buzz();
+  }
+  restKnob(); // pegas: masuk ke gigi terdekat atau kembali
+  shiftTimer = setTimeout(() => openShift(false), 500);
+}
+
 const markShift = () => {
-  const value = el.speedRange.value;
-  let label = "Manual";
-  shiftPop.querySelectorAll("[data-shift]").forEach((b) => {
-    const on = b.dataset.shift === value;
-    b.classList.toggle("on", on);
-    if (on) label = "Gigi " + b.textContent;
-  });
-  document.getElementById("shiftLabel").textContent = label;
+  const i = Object.keys(SLOT).indexOf(el.speedRange.value);
+  document.getElementById("shiftLabel").textContent = i < 0 ? "Manual" : "Gigi " + (i + 1);
 };
 el.speedRange.addEventListener("input", markShift);
 markShift();
 
-// dua cara: tahan lalu geser ke angka, atau tap lalu tap angka
+// tahan ikon lalu geser, atau tap ikon lalu geser knobnya
 shiftBtn.addEventListener("pointerdown", (e) => {
   e.preventDefault();
-  openShift(shiftPop.hidden);
-  shiftBtn.setPointerCapture(e.pointerId);
+  if (!shiftPop.hidden) return openShift(false);
+  openShift(true);
+  startDrag(e);
 });
-shiftBtn.addEventListener("pointerup", (e) => {
-  const gear = gearAt(e);
-  if (gear && !shiftPop.hidden) pickGear(gear.dataset.shift);
+shiftPop.addEventListener("pointerdown", (e) => {
+  e.preventDefault();
+  startDrag(e);
 });
-shiftPop.querySelectorAll("[data-shift]").forEach((b) =>
-  b.addEventListener("pointerdown", (e) => {
-    e.preventDefault();
-    pickGear(b.dataset.shift);
-  })
-);
+[shiftBtn, shiftPop].forEach((n) => {
+  n.addEventListener("pointermove", dragKnob);
+  n.addEventListener("pointerup", endDrag);
+  n.addEventListener("pointercancel", endDrag);
+});
 document.addEventListener("fullscreenchange", () => openShift(false));
 fullBtn.addEventListener("click", () => openShift(false));
