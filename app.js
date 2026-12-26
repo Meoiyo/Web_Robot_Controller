@@ -44,6 +44,7 @@ function log(message, kind = "info") {
   line.className = `log-line log-${kind}`;
   line.textContent = `[${time}] ${message}`;
   el.logBox.appendChild(line);
+  while (el.logBox.childElementCount > 200) el.logBox.firstChild.remove();
   el.logBox.scrollTop = el.logBox.scrollHeight;
 }
 
@@ -131,6 +132,7 @@ el.form.addEventListener("submit", (event) => {
 el.disconnectBtn.addEventListener("click", () => disconnect());
 
 function connect() {
+  demo = false;
   const host = el.host.value.trim();
   const port = el.port.value.trim();
   const username = el.username.value.trim();
@@ -229,6 +231,7 @@ function disconnect() {
 // Kirim perintah
 // ---------------------------------------------------------------------
 
+let demo = false;
 let analogSpeed = null; // diisi selagi joystick dipakai
 let holdStart = 0;
 const DIR_LABEL = { F: "Maju", B: "Mundur", L: "Kiri", R: "Kanan" };
@@ -251,6 +254,10 @@ function showReadout(dir) {
 
 function sendMove(dir) {
   showReadout(dir);
+  if (demo) {
+    log(`[demo] ${dir}, PWM ${dir === "S" ? 0 : currentSpeed()}`, "sent");
+    return;
+  }
   if (!client || !client.connected) return;
   const payload = JSON.stringify({ cmd: "move", dir, speed: dir === "S" ? 0 : currentSpeed() });
   client.publish(topicCmd(deviceId), payload);
@@ -324,6 +331,8 @@ window.addEventListener("keydown", (e) => {
   // jangan cegat tombol saat mengetik di form
   if (e.target.matches("input:not([type=range])")) return;
   if (e.repeat) return;
+  // tombol yang difokuskan lewat keyboard tetap bisa diaktifkan dengan Spasi
+  if (e.code === "Space" && e.target.matches("button:focus-visible:not(.dpad-btn)")) return;
   if (e.code === "Space") {
     e.preventDefault();
     releaseAll();
@@ -471,7 +480,8 @@ function setupChoice(attr, key, fallback, apply) {
   select(valid ? saved : fallback);
 }
 
-const calmMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+let calmMotion = reduced;
 let shown = null;
 
 // mode lama mengerut jadi tetesan, mode baru mekar
@@ -619,7 +629,7 @@ setSwap(savedSwap);
 // Gigi, getaran, layar penuh, form ringkas, Stop darurat
 // ---------------------------------------------------------------------
 
-const buzz = () => navigator.vibrate?.(15); // tidak didukung iPhone
+const buzz = () => document.getElementById("vibrate").checked && navigator.vibrate?.(15); // tidak didukung iPhone
 document.querySelectorAll(".dpad-btn, [data-race]").forEach((b) => b.addEventListener("pointerdown", buzz));
 
 const gears = document.querySelectorAll("[data-gear]");
@@ -641,7 +651,7 @@ const fullBtn = document.getElementById("fullBtn");
 async function setFull(on) {
   releaseAll();
   document.body.classList.toggle("full", on);
-  fullBtn.textContent = on ? "✕ Keluar" : "⛶ Layar penuh (mode Balap)";
+  fullBtn.textContent = on ? "Keluar" : "Layar penuh (mode Balap)";
   try {
     if (on) {
       await document.documentElement.requestFullscreen();
@@ -677,6 +687,144 @@ panic.addEventListener("pointerdown", () => {
 panic.addEventListener("click", () => sendMove("S"));
 new IntersectionObserver(([entry]) => { panic.hidden = entry.isIntersecting; })
   .observe(document.getElementById("readout"));
+
+// ---------------------------------------------------------------------
+// Tab (HP) dan tuas gigi manual (layar penuh)
+// ---------------------------------------------------------------------
+
+const tabs = document.querySelectorAll(".dock a");
+function showTab(id) {
+  releaseAll();
+  document.body.dataset.tab = id;
+  tabs.forEach((t) => t.setAttribute("aria-current", t.hash === "#" + id));
+  window.scrollTo(0, 0);
+}
+tabs.forEach((t) =>
+  t.addEventListener("click", (e) => {
+    e.preventDefault();
+    showTab(t.hash.slice(1));
+  })
+);
+showTab("connectionPanel");
+// setelah tersambung, langsung ke kendali
+let wasOn = false;
+new MutationObserver(() => {
+  const on = el.connBadge.classList.contains("badge-on");
+  if (on && !wasOn && document.body.dataset.tab === "connectionPanel") showTab("controlPanel");
+  wasOn = on;
+}).observe(el.connBadge, { attributes: true });
+
+const shiftBtn = document.getElementById("shiftBtn");
+const shiftPop = document.getElementById("shiftPop");
+let shiftTimer;
+
+function openShift(on) {
+  clearTimeout(shiftTimer);
+  shiftPop.hidden = !on;
+  shiftBtn.setAttribute("aria-expanded", on);
+  if (on) shiftTimer = setTimeout(() => openShift(false), 4000);
+}
+function pickGear(value) {
+  document.querySelector(`[data-gear="${value}"]`).click();
+  buzz();
+  openShift(false);
+}
+const gearAt = (e) => document.elementFromPoint(e.clientX, e.clientY)?.closest("[data-shift]");
+const markShift = () => {
+  const value = el.speedRange.value;
+  let label = "Manual";
+  shiftPop.querySelectorAll("[data-shift]").forEach((b) => {
+    const on = b.dataset.shift === value;
+    b.classList.toggle("on", on);
+    if (on) label = "Gigi " + b.textContent;
+  });
+  document.getElementById("shiftLabel").textContent = label;
+};
+el.speedRange.addEventListener("input", markShift);
+markShift();
+
+// dua cara: tahan lalu geser ke angka, atau tap lalu tap angka
+shiftBtn.addEventListener("pointerdown", (e) => {
+  e.preventDefault();
+  openShift(shiftPop.hidden);
+  shiftBtn.setPointerCapture(e.pointerId);
+});
+shiftBtn.addEventListener("pointerup", (e) => {
+  const gear = gearAt(e);
+  if (gear && !shiftPop.hidden) pickGear(gear.dataset.shift);
+});
+shiftPop.querySelectorAll("[data-shift]").forEach((b) =>
+  b.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    pickGear(b.dataset.shift);
+  })
+);
+document.addEventListener("fullscreenchange", () => openShift(false));
+fullBtn.addEventListener("click", () => openShift(false));
+
+// ---------------------------------------------------------------------
+// Pengaturan, password, demo, peringatan, tutorial
+// ---------------------------------------------------------------------
+
+const $ = (id) => document.getElementById(id);
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+};
+
+["smooth", "vibrate", "calm"].forEach((id) => {
+  const box = $(id);
+  const saved = store.get("mf-" + id);
+  if (saved !== null) box.checked = saved === "1";
+  box.addEventListener("change", () => store.set("mf-" + id, box.checked ? "1" : "0"));
+});
+const applyCalm = () => {
+  calmMotion = reduced || $("calm").checked;
+  document.body.classList.toggle("calm", $("calm").checked);
+};
+$("calm").addEventListener("change", applyCalm);
+applyCalm();
+
+$("peekBtn").addEventListener("click", () => {
+  const show = el.password.type === "password";
+  el.password.type = show ? "text" : "password";
+  $("peekBtn").textContent = show ? "Sembunyikan password" : "Lihat password";
+});
+
+$("demoBtn").addEventListener("click", () => {
+  releaseAll();
+  demo = !demo;
+  el.connectBtn.disabled = demo;
+  $("demoBtn").textContent = demo ? "Keluar dari mode demo" : "Coba mode demo (tanpa robot)";
+  if (demo) {
+    el.connBadge.className = "badge badge-connecting";
+    el.connBadge.textContent = "Mode demo";
+    showTab("controlPanel");
+  } else setConnBadge("off");
+});
+
+// robot offline atau broker putus: hentikan dan beri tahu
+let linked = false;
+const checkLink = () => {
+  const on = el.connBadge.classList.contains("badge-on");
+  if (on) linked = true;
+  if (el.disconnectBtn.disabled) linked = false; // diputus oleh pengguna
+  let message = "";
+  if (linked && !on) message = "Koneksi ke broker terputus";
+  else if (on && el.deviceBadge.classList.contains("badge-off")) message = "Robot offline";
+  if (message && $("alert").textContent !== message) releaseAll();
+  $("alert").textContent = message;
+  $("alert").hidden = !message;
+  $("demoBtn").hidden = !el.disconnectBtn.disabled;
+};
+const linkWatcher = new MutationObserver(checkLink);
+[el.connBadge, el.deviceBadge, el.disconnectBtn].forEach((n) => linkWatcher.observe(n, { attributes: true }));
+
+$("tourBtn").addEventListener("click", () => $("tour").showModal());
+if (!store.get("mf-tour")) {
+  setTimeout(() => $("tour").showModal(), 1400);
+  store.set("mf-tour", "1");
+}
 
 // ---------------------------------------------------------------------
 // Init
