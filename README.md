@@ -1,4 +1,6 @@
-# Controller Mobile Robot
+<h1 align="center">
+  <img src="assets/judul.png" alt="Controller Mobile Robot" width="100%">
+</h1>
 
 Web controller bergaya liquid glass untuk Mobile Robot ESP32 lewat MQTT.
 
