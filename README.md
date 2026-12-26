@@ -8,17 +8,25 @@ ke Server & Menghubungkan MQTT Broker ke IoT Device"*.
 Halaman ini **tidak menghubungi server mana pun** selain broker MQTT yang kamu
 isi sendiri di form koneksi — tidak ada backend, tidak ada API key yang
 di-hardcode. Library client MQTT (`mqtt.js`) dimuat langsung dari CDN
-(`unpkg.com`) lewat tag `<script>` di `index.html`.
+(`unpkg.com`, versi dikunci di 5.16.1) lewat tag `<script>` di `index.html`.
 
 ## Struktur file
 
 ```
-praktikum-controller-web/
-├── index.html   # struktur halaman (form koneksi, D-pad kendali, log)
-├── style.css    # tampilan
-├── app.js       # logika koneksi MQTT + kirim/terima perintah
+Web_Robot_Controller/
+├── index.html         # struktur halaman
+├── style.css          # tampilan dan tema
+├── js/
+│   ├── app.js         # variabel bersama, log, start awal
+│   ├── mqtt.js        # koneksi broker, kirim perintah, mode demo
+│   ├── controller.js  # D-pad, keyboard, analog, Stop
+│   ├── racing.js      # mode Balap, layar penuh, tuas transmisi
+│   ├── settings.js    # simpan data, tema, mode, opsi
+│   └── ui.js          # lensa kaca, navbar
 └── README.md
 ```
+
+Urutan tag `<script>` di `index.html` penting, jangan diubah.
 
 ## Protokol yang dipakai (harus sama persis dengan firmware ESP32)
 
@@ -38,8 +46,8 @@ Langkah detail ada di modul "Deploy Halaman Web Controller ke Server &
 Menghubungkan MQTT Broker ke IoT Device" pada menu Materi Pembelajaran. Secara
 ringkas:
 
-1. **Buat akun & repository GitHub**, lalu push folder ini (3 file: `index.html`,
-   `style.css`, `app.js`) ke repository tersebut.
+1. **Buat akun & repository GitHub**, lalu push folder ini (`index.html`,
+   `style.css`, folder `js/`) ke repository tersebut.
 2. **Buat akun Vercel**, hubungkan ke repository GitHub itu lewat
    "Continue with GitHub", lalu `Add New... -> Project` dan pilih repository-nya.
    Vercel akan otomatis mendeteksi ini sebagai situs statis — tidak perlu
@@ -66,17 +74,18 @@ dari domain Vercel.
 
 - Kredensial broker diketik **langsung di form oleh pengguna**, tidak pernah
   ditulis di kode yang di-commit.
-- Checkbox "Ingat data ini di browser ini" menyimpan isian ke
-  `localStorage` murni di sisi browser — **jangan dicentang** di komputer lab
-  bersama/publik.
+- Password tidak disimpan kecuali **Simpan password juga** dicentang (tersimpan
+  sebagai teks biasa, hanya untuk perangkat pribadi).
+- Tombol **Hapus konfigurasi** membersihkan data koneksi yang tersimpan.
 - Tetap gunakan port TLS (`wss://`), bukan koneksi polos — broker MQTT cloud
   modern (termasuk EMQX Cloud) umumnya tidak mengizinkan koneksi tanpa
   enkripsi maupun tanpa kredensial.
 
 ## Fitur tampilan (frontend)
 
-- Mode kendali D-pad, Analog, dan Balap (layar penuh, tuas gigi, opsi kidal).
-- Lima tema kaca, mode tenang, dan getaran (Android).
+- Navbar: Koneksi, Kendali, Pengaturan, Log.
+- Mode D-pad, Analog, dan Balap (layar penuh, tuas transmisi H, opsi kidal).
+- Akselerasi halus, lima tema kaca, mode tenang, getaran (Android).
 - Mode demo tanpa broker, peringatan saat koneksi atau robot offline.
+- Tombol panah keyboard hanya aktif di halaman Kendali.
 - Protokol MQTT tidak berubah.
--
