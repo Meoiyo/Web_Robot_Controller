@@ -51,6 +51,12 @@
       <div class="joystick" id="joystick" hidden aria-label="Joystick analog">
         <div class="knob" id="knob"></div>
       </div>
+      <div id="hud" data-link="red">
+        <div class="hud-side"><i class="hud-dot"></i><span id="hudStatus">Terputus</span></div>
+        <div class="hud-center"><b id="hudSpeed">0</b><small>PWM</small><em class="hud-gear">Gigi <b id="hudGear">M</b></em></div>
+        <div class="hud-side"><small>Arah</small><span id="hudDir">Berhenti</span></div>
+        <p id="hudLog">Belum ada aktivitas</p>
+      </div>
       <div class="race" id="race" hidden>
         <div class="pedals">
           <button type="button" class="gas" data-race="F"><svg class="ic" viewBox="0 0 24 24" style="rotate:0deg" aria-hidden="true"><path d="M12 5l8 13H4z"/></svg><span>Gas</span></button>
@@ -162,14 +168,18 @@
     <section class="panel glass" id="viewPanel">
       <h2>Pengaturan</h2>
       <div class="seg" role="group" aria-label="Tema tampilan">
-      <button type="button" data-theme-set="liquid">Liquid</button>
-      <button type="button" data-theme-set="neon">Neon</button>
-      <button type="button" data-theme-set="clear">Clear</button>
-      <button type="button" data-theme-set="mono">Mono</button>
-      <button type="button" data-theme-set="milky">Milky</button>
+      <button type="button" data-theme-set="liquid">Dark AMOLED</button>
+      <button type="button" data-theme-set="milky">Light Glass</button>
     </div>
+      <p class="hint">Efek kaca</p>
+      <div class="seg" role="group" aria-label="Efek kaca">
+        <button type="button" data-fx="soft">Soft</button>
+        <button type="button" data-fx="liquid">Liquid</button>
+        <button type="button" data-fx="drop">Water drop</button>
+      </div>
       <label class="checkbox-row"><input type="checkbox" id="smooth" checked /> Akselerasi halus (D-pad dan keyboard)</label>
       <label class="checkbox-row"><input type="checkbox" id="vibrate" checked /> Getaran tombol (Android)</label>
+      <label class="checkbox-row"><input type="checkbox" id="sound" checked /> Suara mesin</label>
       <label class="checkbox-row"><input type="checkbox" id="swap" /> Tukar sisi (kidal)</label>
       <label class="checkbox-row"><input type="checkbox" id="calm" /> Mode tenang (matikan efek berat)</label>
       <details><summary>Cara pakai</summary><p class="hint">
