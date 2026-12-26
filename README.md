@@ -1,4 +1,30 @@
-# Controller Mobile Robot — Bahan Praktikum
+# Controller Mobile Robot
+
+Web controller bergaya liquid glass untuk Mobile Robot ESP32 lewat MQTT.
+
+**Coba langsung:** https://webrobotcontroller.vercel.app/ (bisa tanpa robot lewat mode demo)
+
+![Preview](assets/preview.png)
+
+## Dashboard
+
+![Dashboard](assets/dashboard.png)
+
+## Tema dan log
+
+![Tema dan log](assets/fitur.png)
+
+## Fitur
+
+- Mode kendali D-pad, Analog, dan Balap.
+- HUD landscape: PWM, arah, gigi, status koneksi, dan log terakhir.
+- Tema Dark AMOLED dan Light Glass, dengan efek Soft, Liquid, atau Water drop.
+- Animasi boot, suara mesin, getaran (Android), dan opsi kidal.
+- Akselerasi halus, mode tenang, dan mode demo tanpa broker.
+
+## Tentang proyek
+
+Bahan praktikum mata kuliah Pengantar Robotika.
 
 Halaman web statis (HTML + CSS + JS polos, **tanpa framework/build step**) untuk
 mengendalikan Mobile Robot ESP32 lewat broker MQTT, lewat internet. Dipakai pada
@@ -16,11 +42,13 @@ di-hardcode. Library client MQTT (`mqtt.js`) dimuat langsung dari CDN
 Web_Robot_Controller/
 ├── index.html         # struktur halaman
 ├── style.css          # tampilan dan tema
+├── assets/            # gambar untuk README
 ├── js/
-│   ├── app.js         # variabel bersama, log, start awal
+│   └── app.js         # seluruh logika: koneksi, kendali, pengaturan, UI
 └── README.md
 ```
 
+Urutan tag `<script>` di `index.html` penting, jangan diubah.
 
 ## Protokol yang dipakai (harus sama persis dengan firmware ESP32)
 
@@ -74,12 +102,3 @@ dari domain Vercel.
 - Tetap gunakan port TLS (`wss://`), bukan koneksi polos — broker MQTT cloud
   modern (termasuk EMQX Cloud) umumnya tidak mengizinkan koneksi tanpa
   enkripsi maupun tanpa kredensial.
-
-## Fitur tampilan (frontend)
-
-- Navbar: Koneksi, Kendali, Pengaturan, Log.
-- Mode D-pad, Analog, dan Balap (layar penuh, tuas transmisi H, opsi kidal).
-- Akselerasi halus, dua tema kaca, mode tenang, getaran (Android).
-- Mode demo tanpa broker, peringatan saat koneksi atau robot offline.
-- Tombol panah keyboard hanya aktif di halaman Kendali.
-- Protokol MQTT tidak berubah.
