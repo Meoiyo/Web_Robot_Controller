@@ -18,15 +18,9 @@ Web_Robot_Controller/
 ├── style.css          # tampilan dan tema
 ├── js/
 │   ├── app.js         # variabel bersama, log, start awal
-│   ├── mqtt.js        # koneksi broker, kirim perintah, mode demo
-│   ├── controller.js  # D-pad, keyboard, analog, Stop
-│   ├── racing.js      # mode Balap, layar penuh, tuas transmisi
-│   ├── settings.js    # simpan data, tema, mode, opsi
-│   └── ui.js          # lensa kaca, navbar
 └── README.md
 ```
 
-Urutan tag `<script>` di `index.html` penting, jangan diubah.
 
 ## Protokol yang dipakai (harus sama persis dengan firmware ESP32)
 
@@ -85,7 +79,7 @@ dari domain Vercel.
 
 - Navbar: Koneksi, Kendali, Pengaturan, Log.
 - Mode D-pad, Analog, dan Balap (layar penuh, tuas transmisi H, opsi kidal).
-- Akselerasi halus, lima tema kaca, mode tenang, getaran (Android).
+- Akselerasi halus, dua tema kaca, mode tenang, getaran (Android).
 - Mode demo tanpa broker, peringatan saat koneksi atau robot offline.
 - Tombol panah keyboard hanya aktif di halaman Kendali.
 - Protokol MQTT tidak berubah.
