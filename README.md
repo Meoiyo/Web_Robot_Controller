@@ -1,4 +1,4 @@
-# Controller Mobile Robot — 
+# Controller Mobile Robot — Bahan Praktikum
 
 Halaman web statis (HTML + CSS + JS polos, **tanpa framework/build step**) untuk
 mengendalikan Mobile Robot ESP32 lewat broker MQTT, lewat internet. Dipakai pada
