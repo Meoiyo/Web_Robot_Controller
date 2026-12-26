@@ -13,8 +13,15 @@ function loadSavedConfig() {
     el.port.value = cfg.port ?? "8084";
     el.deviceId.value = cfg.deviceId ?? "";
     el.username.value = cfg.username ?? "";
-    el.password.value = cfg.password ?? "";
     el.remember.checked = true;
+    el.savePassword.checked = cfg.savePassword === true;
+    if (el.savePassword.checked) {
+      el.password.value = cfg.password ?? "";
+    } else if ("password" in cfg) {
+      // password dari versi lama: hapus dari penyimpanan
+      delete cfg.password;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+    }
   } catch {
     // data korup / bukan JSON valid — abaikan saja
   }
@@ -32,7 +39,8 @@ function persistConfig() {
       port: el.port.value.trim(),
       deviceId: el.deviceId.value.trim(),
       username: el.username.value.trim(),
-      password: el.password.value,
+      savePassword: el.savePassword.checked,
+      ...(el.savePassword.checked && { password: el.password.value }),
     })
   );
 }
@@ -120,10 +128,38 @@ const applyCalm = () => {
 $("calm").addEventListener("change", applyCalm);
 applyCalm();
 
+// "Simpan password" hanya berlaku kalau data diingat
+el.savePassword.addEventListener("change", () => {
+  if (el.savePassword.checked) el.remember.checked = true;
+});
+el.remember.addEventListener("change", () => {
+  if (!el.remember.checked) el.savePassword.checked = false;
+});
+
+// hapus data tersimpan, isian form, dan log
+document.getElementById("forgetBtn").addEventListener("click", () => {
+  if (!confirm("Hapus semua data koneksi dari browser ini?")) return;
+  if (!el.disconnectBtn.disabled) disconnect();
+  try { localStorage.removeItem(STORAGE_KEY); } catch {}
+  el.form.reset();
+  el.password.type = "password";
+  document.getElementById("peekBtn").setAttribute("aria-pressed", "false");
+  el.logBox.textContent = "";
+  log("Konfigurasi koneksi sudah dihapus.");
+});
+
+// tombol mata: fokus dan posisi kursor tetap di tempat
+$("peekBtn").addEventListener("pointerdown", (e) => e.preventDefault());
 $("peekBtn").addEventListener("click", () => {
-  const show = el.password.type === "password";
-  el.password.type = show ? "text" : "password";
-  $("peekBtn").textContent = show ? "Sembunyikan password" : "Lihat password";
+  const input = el.password;
+  if (input.disabled) return;
+  const { selectionStart, selectionEnd } = input;
+  const show = input.type === "password";
+  input.type = show ? "text" : "password";
+  $("peekBtn").setAttribute("aria-pressed", show);
+  $("peekBtn").setAttribute("aria-label", show ? "Sembunyikan password" : "Lihat password");
+  input.focus();
+  requestAnimationFrame(() => input.setSelectionRange(selectionStart, selectionEnd));
 });
 
 $("tourBtn").addEventListener("click", () => $("tour").showModal());
