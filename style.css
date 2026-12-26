@@ -225,3 +225,78 @@ body.full::before, body.full::after { animation-play-state: paused; }
 @keyframes splash-out { to { opacity: 0; visibility: hidden; } }
 
 @media (prefers-reduced-motion: reduce) { body::before, body::after { animation: none; } #splash { display: none; } }
+
+/* ---------- Tata letak rapi ---------- */
+.topbar .status-row { margin: 0; }
+.dock a[aria-current="true"] { background: var(--sel); box-shadow: inset 0 0 10px rgba(255,255,255,.6); }
+#viewPanel { grid-area: view; }
+.tray { display: flex; flex-direction: column; gap: 10px; margin-top: auto; }
+.tray .gears, .tray .checkbox-row { margin: 0; }
+details summary { cursor: pointer; font-size: .8rem; color: var(--muted); }
+
+@media (max-width: 959px) {
+  .container { grid-template-areas: none; grid-template-columns: minmax(0,1fr); }
+  .container > .panel { grid-area: auto; }
+  body[data-tab="connectionPanel"] .container > :not(#connectionPanel),
+  body[data-tab="controlPanel"] .container > :not(#controlPanel),
+  body[data-tab="viewPanel"] .container > :not(#viewPanel),
+  body[data-tab="logPanel"] .container > :not(#logPanel) { display: none; }
+  #logPanel .log-box { height: 60vh; }
+}
+@media (min-width: 960px) {
+  body { height: 100vh; min-height: 0; padding: 14px; overflow: hidden; display: flex; flex-direction: column; }
+  .dock, .footer { display: none; }
+  .topbar, .container { width: 100%; max-width: 1400px; }
+  .topbar { margin-bottom: 14px; }
+  .container { flex: 1; min-height: 0; align-items: stretch; grid-template-columns: 330px minmax(0,1fr) 300px;
+    grid-template-rows: auto minmax(0,1fr); grid-template-areas: "conn ctrl view" "conn ctrl log"; }
+  .container > .panel { min-height: 0; overflow-y: auto; padding: 16px; }
+  #controlPanel { position: static; min-height: 0; justify-content: flex-start; }
+  #logPanel { display: flex; flex-direction: column; }
+  #logPanel .log-box { flex: 1; height: auto; min-height: 80px; }
+  .dpad { grid-template-columns: repeat(3,70px); grid-auto-rows: 70px; }
+  .joystick { width: 200px; height: 200px; flex: none; }
+}
+
+/* ---------- Tuas gigi manual ---------- */
+#shifter { display: none; }
+body.full #shifter { display: block; position: absolute; z-index: 3; top: max(14px, env(safe-area-inset-top)); right: max(20px, env(safe-area-inset-right)); }
+body.full .gears, body.full .tray { display: none; }
+#shiftBtn { width: 72px; height: 72px; padding: 0; border-radius: 50%; display: grid; place-items: center; align-content: center; touch-action: none; font-size: .7rem; }
+#shiftBtn svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+#shiftPop { position: absolute; top: 80px; right: 0; display: grid; grid-template-columns: 64px 64px; gap: 14px; padding: 16px; border-radius: 28px;
+  touch-action: none; animation: pop .35s cubic-bezier(.3,2,.5,1); transform-origin: top right; }
+#shiftPop button { width: 64px; height: 64px; padding: 0; border-radius: 50%; font-size: 1.4rem; }
+#shiftPop .on { background-color: var(--sel); border-color: #fff; box-shadow: inset 0 0 16px rgba(255,255,255,.7); }
+@keyframes pop { from { scale: .2; opacity: 0; } }
+
+/* ---------- Penyempurnaan ---------- */
+.ic { width: 24px; height: 24px; fill: currentColor; }
+#viewPanel .seg { display: grid; grid-template-columns: repeat(3,1fr); width: 100%; border-radius: 22px; margin-bottom: 14px; }
+#viewPanel .seg button, #viewPanel .lens { border-radius: 16px; }
+#viewPanel .seg button::before { content: ""; display: block; height: 30px; margin-bottom: 5px; border-radius: 10px; border: 1px solid var(--edge); background: var(--sw); }
+[data-theme-set="liquid"] { --sw: linear-gradient(135deg,#d9579f,#1f9fd0,#6b4fe0); }
+[data-theme-set="neon"] { --sw: linear-gradient(135deg,#5a0f6e,#07040f,#00f0ff); }
+[data-theme-set="clear"] { --sw: linear-gradient(135deg,#a39482,#6b645c,#4d5358); }
+[data-theme-set="mono"] { --sw: linear-gradient(135deg,#fff,#666,#000); }
+[data-theme-set="milky"] { --sw: linear-gradient(135deg,#ffd9e8,#f4efe8,#cfe6ff); }
+#viewPanel > button, #demoBtn { width: 100%; margin-top: 10px; }
+#viewPanel details, #connectionPanel details { margin-bottom: 12px; }
+#peekBtn { align-self: flex-end; padding: 4px 12px; font-size: .75rem; }
+#alert { position: fixed; z-index: 40; top: 12px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 90vw; padding: 10px 20px; border-radius: 999px; background: #a3203a; color: #fff; font-weight: 700; }
+#tour { max-width: min(360px, 90vw); border-radius: 28px; color: var(--text); background-color: var(--well); }
+#tour::backdrop { background: rgba(0,0,0,.55); }
+#rotateHint { display: none; font-weight: 700; margin: 0; }
+@media (orientation: portrait) { body.full #rotateHint { display: block; } }
+body.calm::before, body.calm::after, body.calm #splash { display: none; }
+body.calm * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.container > .panel[id] { grid-area: auto; }
+#shiftPop { top: 0; right: 84px; }
+@media (min-width: 960px) {
+  .container > #connectionPanel { grid-area: conn; } .container > #controlPanel { grid-area: ctrl; }
+  .container > #viewPanel { grid-area: view; } .container > #logPanel { grid-area: log; }
+  .container { grid-template-rows: minmax(0,1fr) 220px; }
+}
+@media (max-width: 959px) {
+  .container > #connectionPanel, .container > #controlPanel, .container > #viewPanel, .container > #logPanel { grid-area: auto; }
+}
